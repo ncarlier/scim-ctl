@@ -176,8 +176,8 @@ func (c *Client) HasAuth() bool {
 
 // GetSchemas retrieves SCIM schemas
 func (c *Client) GetSchemas(ctx context.Context) ([]Resource, error) {
-	url := c.baseURL + "/Schemas"
-	resp, err := c.doRequest(ctx, "GET", url, nil)
+	reqURL := c.baseURL + "/Schemas"
+	resp, err := c.doRequest(ctx, "GET", reqURL, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -192,8 +192,8 @@ func (c *Client) GetSchemas(ctx context.Context) ([]Resource, error) {
 
 // GetResourceTypes retrieves SCIM resource types
 func (c *Client) GetResourceTypes(ctx context.Context) ([]Resource, error) {
-	url := c.baseURL + "/ResourceTypes"
-	resp, err := c.doRequest(ctx, "GET", url, nil)
+	reqURL := c.baseURL + "/ResourceTypes"
+	resp, err := c.doRequest(ctx, "GET", reqURL, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -208,14 +208,14 @@ func (c *Client) GetResourceTypes(ctx context.Context) ([]Resource, error) {
 
 // CreateResource creates a SCIM resource
 func (c *Client) CreateResource(ctx context.Context, resourceType string, data Resource) (Resource, error) {
-	url := c.baseURL + "/" + ResourceName(resourceType)
+	reqURL := c.baseURL + "/" + ResourceName(resourceType)
 
 	jsonData, err := json.Marshal(data)
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal resource data: %w", err)
 	}
 
-	resp, err := c.doRequest(ctx, "POST", url, jsonData)
+	resp, err := c.doRequest(ctx, "POST", reqURL, jsonData)
 	if err != nil {
 		return nil, err
 	}
@@ -229,7 +229,7 @@ func (c *Client) CreateResource(ctx context.Context, resourceType string, data R
 }
 
 // GetResource retrieves a SCIM resource by ID
-func (c *Client) GetResource(ctx context.Context, resourceType, id string, attributes []string, excludedAttributes []string) (Resource, error) {
+func (c *Client) GetResource(ctx context.Context, resourceType, id string, attributes, excludedAttributes []string) (Resource, error) {
 	baseURL := c.baseURL + "/" + ResourceName(resourceType)
 	if id != "" {
 		baseURL += "/" + id
@@ -265,14 +265,14 @@ func (c *Client) GetResource(ctx context.Context, resourceType, id string, attri
 
 // ReplaceResource replaces a SCIM resource
 func (c *Client) ReplaceResource(ctx context.Context, resourceType, id string, data Resource) (Resource, error) {
-	url := c.baseURL + "/" + ResourceName(resourceType) + "/" + id
+	reqURL := c.baseURL + "/" + ResourceName(resourceType) + "/" + id
 
 	jsonData, err := json.Marshal(data)
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal resource data: %w", err)
 	}
 
-	resp, err := c.doRequest(ctx, "PUT", url, jsonData)
+	resp, err := c.doRequest(ctx, "PUT", reqURL, jsonData)
 	if err != nil {
 		return nil, err
 	}
@@ -287,7 +287,7 @@ func (c *Client) ReplaceResource(ctx context.Context, resourceType, id string, d
 
 // UpdateResource updates a SCIM resource using PATCH
 func (c *Client) UpdateResource(ctx context.Context, resourceType, id string, operations []PatchOperation) (Resource, error) {
-	url := c.baseURL + "/" + ResourceName(resourceType) + "/" + id
+	reqURL := c.baseURL + "/" + ResourceName(resourceType) + "/" + id
 
 	payload := map[string]interface{}{
 		"schemas":    []string{"urn:ietf:params:scim:api:messages:2.0:PatchOp"},
@@ -299,7 +299,7 @@ func (c *Client) UpdateResource(ctx context.Context, resourceType, id string, op
 		return nil, fmt.Errorf("failed to marshal patch payload: %w", err)
 	}
 
-	resp, err := c.doRequest(ctx, "PATCH", url, jsonData)
+	resp, err := c.doRequest(ctx, "PATCH", reqURL, jsonData)
 	if err != nil {
 		return nil, err
 	}
@@ -314,14 +314,14 @@ func (c *Client) UpdateResource(ctx context.Context, resourceType, id string, op
 
 // DeleteResource deletes a SCIM resource
 func (c *Client) DeleteResource(ctx context.Context, resourceType, id string) error {
-	url := c.baseURL + "/" + ResourceName(resourceType) + "/" + id
+	reqURL := c.baseURL + "/" + ResourceName(resourceType) + "/" + id
 
-	_, err := c.doRequest(ctx, "DELETE", url, nil)
+	_, err := c.doRequest(ctx, "DELETE", reqURL, nil)
 	return err
 }
 
 // SearchResources searches SCIM resources
-func (c *Client) SearchResources(ctx context.Context, resourceType string, filter string, query string, startIndex int, count *int, sortBy, sortOrder string, attributes []string, excludedAttributes []string, cursor *string) (*ListResponse, error) {
+func (c *Client) SearchResources(ctx context.Context, resourceType, filter, query string, startIndex int, count *int, sortBy, sortOrder string, attributes, excludedAttributes []string, cursor *string) (*ListResponse, error) {
 	baseURL := c.baseURL + "/" + ResourceName(resourceType)
 
 	// Use URL parameters for GET request
@@ -381,7 +381,7 @@ func (c *Client) SearchResources(ctx context.Context, resourceType string, filte
 
 // Bulk performs a SCIM bulk operation
 func (c *Client) Bulk(ctx context.Context, req BulkRequest) (*BulkResponse, error) {
-	url := c.baseURL + "/Bulk"
+	reqURL := c.baseURL + "/Bulk"
 
 	// Ensure correct schema
 	req.Schemas = []string{"urn:ietf:params:scim:api:messages:2.0:BulkRequest"}
@@ -391,7 +391,7 @@ func (c *Client) Bulk(ctx context.Context, req BulkRequest) (*BulkResponse, erro
 		return nil, fmt.Errorf("failed to marshal bulk request: %w", err)
 	}
 
-	resp, err := c.doRequest(ctx, "POST", url, jsonData)
+	resp, err := c.doRequest(ctx, "POST", reqURL, jsonData)
 	if err != nil {
 		return nil, err
 	}
@@ -405,7 +405,7 @@ func (c *Client) Bulk(ctx context.Context, req BulkRequest) (*BulkResponse, erro
 }
 
 // doRequest performs an HTTP request with proper headers and error handling
-func (c *Client) doRequest(ctx context.Context, method, url string, body []byte) ([]byte, error) {
+func (c *Client) doRequest(ctx context.Context, method, reqURL string, body []byte) ([]byte, error) {
 	// 1. Ensure we have a valid access token before making the request
 	if c.authenticator != nil {
 		accessToken, err := c.authenticator.GetAccessTokenSilent(ctx, c.verbose)
@@ -421,7 +421,7 @@ func (c *Client) doRequest(ctx context.Context, method, url string, body []byte)
 	}
 
 	// 2. Perform the initial request
-	respBody, statusCode, status, err := c.performHTTPRequest(ctx, method, url, body)
+	respBody, statusCode, status, err := c.performHTTPRequest(ctx, method, reqURL, body)
 	if err != nil {
 		return nil, err
 	}
@@ -440,7 +440,7 @@ func (c *Client) doRequest(ctx context.Context, method, url string, body []byte)
 		if err == nil {
 			c.accessToken = accessToken
 			// Retry the request with the new token
-			respBody, statusCode, status, err = c.performHTTPRequest(ctx, method, url, body)
+			respBody, statusCode, status, err = c.performHTTPRequest(ctx, method, reqURL, body)
 			if err != nil {
 				return nil, err
 			}
@@ -461,13 +461,13 @@ func (c *Client) doRequest(ctx context.Context, method, url string, body []byte)
 }
 
 // performHTTPRequest is a helper that carries out the actual HTTP request
-func (c *Client) performHTTPRequest(ctx context.Context, method, url string, body []byte) ([]byte, int, string, error) {
+func (c *Client) performHTTPRequest(ctx context.Context, method, reqURL string, body []byte) (respBody []byte, statusCode int, status string, err error) {
 	var bodyReader io.Reader = http.NoBody
 	if body != nil {
 		bodyReader = bytes.NewReader(body)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, method, url, bodyReader)
+	req, err := http.NewRequestWithContext(ctx, method, reqURL, bodyReader)
 	if err != nil {
 		return nil, 0, "", fmt.Errorf("failed to create request: %w", err)
 	}
@@ -485,7 +485,7 @@ func (c *Client) performHTTPRequest(ctx context.Context, method, url string, bod
 	}
 
 	if c.verbose {
-		fmt.Fprintf(os.Stderr, "→ %s %s\n", method, url)
+		fmt.Fprintf(os.Stderr, "→ %s %s\n", method, reqURL)
 		if body != nil {
 			fmt.Fprintf(os.Stderr, "→ Body: %s\n", string(body))
 		}
@@ -504,7 +504,7 @@ func (c *Client) performHTTPRequest(ctx context.Context, method, url string, bod
 	}
 	defer resp.Body.Close()
 
-	respBody, err := io.ReadAll(resp.Body)
+	respBody, err = io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, resp.StatusCode, resp.Status, fmt.Errorf("failed to read response body: %w", err)
 	}

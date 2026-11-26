@@ -85,6 +85,13 @@ check-security:
 	@echo ">>> Code security check complete ✅"
 .PHONY: check-security
 
+## Check code vulnerabilities
+check-vuln:
+	@echo ">>> Checking code vulnerabilities..."
+	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+	@echo ">>> Vulnerability check complete ✅"
+.PHONY: check-vuln
+
 ## Code quality checks
 checks: check-style check-criticity
 .PHONY: checks

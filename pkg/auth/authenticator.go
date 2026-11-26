@@ -28,7 +28,7 @@ func NewAuthenticator(config *AuthConfig) *Authenticator {
 		homeDir, _ := os.UserHomeDir()
 		cacheDir = fmt.Sprintf("%s/.cache/scim-ctl", homeDir)
 	}
-	os.MkdirAll(cacheDir, 0700) // Create cache directory with restricted permissions
+	os.MkdirAll(cacheDir, 0o700) // Create cache directory with restricted permissions
 
 	// Create a unique cache file name based on issuer and client_id
 	cacheFile := fmt.Sprintf("%s/token_%x.json", cacheDir, hashConfig(config))
@@ -56,7 +56,7 @@ func NewAuthenticator(config *AuthConfig) *Authenticator {
 func (a *Authenticator) discoverOIDC(ctx context.Context) (*OIDCDiscovery, error) {
 	discoveryURL := strings.TrimSuffix(a.config.Issuer, "/") + "/.well-known/openid-configuration"
 
-	req, err := http.NewRequestWithContext(ctx, "GET", discoveryURL, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", discoveryURL, http.NoBody)
 	if err != nil {
 		return nil, err
 	}
